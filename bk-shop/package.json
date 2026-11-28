@@ -1,0 +1,13 @@
+{
+  "name": "bk-shop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend de Shopping Live: tiendas, cuentas, stock y pagos",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "pytest"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

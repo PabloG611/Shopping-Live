@@ -1,0 +1,28 @@
+{
+  "name": "@shopping-live/ui-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Librería de componentes web de Shopping Live + vitrina para revisar el diseño",
+  "type": "module",
+  "scripts": {
+    "tokens": "node ../tokens/build.mjs",
+    "predev": "npm run tokens",
+    "dev": "vite",
+    "prebuild": "npm run tokens",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.4"
+  }
+}

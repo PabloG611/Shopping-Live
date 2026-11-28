@@ -1,0 +1,80 @@
+/* Estilos de componentes. SOLO usan variables --sl-* de packages/tokens. Sin colores hex aquí. */
+
+/* ---------- Botón ---------- */
+.sl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sl-space-2);
+  font-family: var(--sl-font-family); font-weight: var(--sl-font-weight-medium);
+  border: 1px solid transparent; border-radius: var(--sl-radius-pill); cursor: pointer;
+  transition: background-color var(--sl-motion-fast), border-color var(--sl-motion-fast);
+}
+.sl-btn:focus-visible { outline: 3px solid var(--sl-focus); outline-offset: 2px; }
+.sl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sl-btn--sm { padding: var(--sl-space-2) var(--sl-space-4); font-size: var(--sl-font-size-sm); }
+.sl-btn--md { padding: var(--sl-space-3) var(--sl-space-5); font-size: var(--sl-font-size-md); }
+.sl-btn--lg { padding: var(--sl-space-4) var(--sl-space-6); font-size: var(--sl-font-size-lg); }
+.sl-btn--block { width: 100%; }
+.sl-btn--primary { background: var(--sl-primary); color: var(--sl-primary-text); }
+.sl-btn--primary:hover:not(:disabled) { background: var(--sl-primary-hover); }
+.sl-btn--secondary { background: var(--sl-surface); color: var(--sl-text); border-color: var(--sl-border); }
+.sl-btn--ghost { background: transparent; color: var(--sl-text); }
+.sl-btn--ghost:hover:not(:disabled) { background: var(--sl-surface); }
+.sl-btn--danger { background: var(--sl-color-status-danger); color: var(--sl-color-ink-0); }
+
+/* ---------- Badge ---------- */
+.sl-badge {
+  display: inline-block; padding: 2px var(--sl-space-2); border-radius: var(--sl-radius-sm);
+  font-size: var(--sl-font-size-xs); font-weight: var(--sl-font-weight-medium);
+  background: var(--sl-surface); color: var(--sl-text-muted); border: 1px solid var(--sl-border);
+}
+.sl-badge--success { background: var(--sl-color-status-success); color: var(--sl-color-ink-0); border-color: transparent; }
+.sl-badge--warning { background: var(--sl-color-status-warning); color: var(--sl-color-ink-0); border-color: transparent; }
+.sl-badge--danger  { background: var(--sl-color-status-danger);  color: var(--sl-color-ink-0); border-color: transparent; }
+.sl-badge--info    { background: var(--sl-color-status-info);    color: var(--sl-color-ink-0); border-color: transparent; }
+.sl-badge--offer   { background: var(--sl-offer); color: var(--sl-offer-text); border-color: transparent; }
+
+/* ---------- Live ---------- */
+.sl-live {
+  display: inline-flex; align-items: center; gap: var(--sl-space-2);
+  padding: 4px var(--sl-space-3); border-radius: var(--sl-radius-pill);
+  background: var(--sl-live); color: var(--sl-color-ink-0);
+  font-size: var(--sl-font-size-xs); font-weight: var(--sl-font-weight-bold); letter-spacing: 0.06em;
+}
+.sl-live__dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--sl-color-ink-0);
+  animation: sl-pulse 1.4s ease-in-out infinite;
+}
+@keyframes sl-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .sl-live__dot { animation: none; } }
+
+/* ---------- Card ---------- */
+.sl-card {
+  background: var(--sl-surface); border: 1px solid var(--sl-border);
+  border-radius: var(--sl-radius-lg); box-shadow: var(--sl-shadow-card); color: var(--sl-text);
+}
+.sl-card--pad-sm { padding: var(--sl-space-3); }
+.sl-card--pad-md { padding: var(--sl-space-5); }
+
+/* ---------- Input ---------- */
+.sl-field { display: flex; flex-direction: column; gap: var(--sl-space-1); font-family: var(--sl-font-family); }
+.sl-field__label { font-size: var(--sl-font-size-sm); font-weight: var(--sl-font-weight-medium); color: var(--sl-text-muted); }
+.sl-field__input {
+  padding: var(--sl-space-3); border-radius: var(--sl-radius-md);
+  border: 1px solid var(--sl-border); background: var(--sl-bg); color: var(--sl-text);
+  font-size: var(--sl-font-size-md); font-family: inherit;
+}
+.sl-field__input:focus-visible { outline: 3px solid var(--sl-focus); outline-offset: 1px; }
+.sl-field--error .sl-field__input { border-color: var(--sl-color-status-danger); }
+.sl-field__msg { font-size: var(--sl-font-size-xs); color: var(--sl-text-subtle); }
+.sl-field--error .sl-field__msg { color: var(--sl-color-status-danger); }
+
+/* ---------- Precio ---------- */
+.sl-price { display: inline-flex; align-items: baseline; gap: var(--sl-space-2); font-family: var(--sl-font-family); }
+.sl-price__now { font-size: var(--sl-font-size-lg); color: var(--sl-text); }
+.sl-price__now--offer { color: var(--sl-live); }
+.sl-price__was { font-size: var(--sl-font-size-sm); color: var(--sl-text-subtle); }
+
+/* ---------- Stock ---------- */
+.sl-stock { font-size: var(--sl-font-size-sm); font-weight: var(--sl-font-weight-medium); font-family: var(--sl-font-family); }
+.sl-stock--ok  { color: var(--sl-text-muted); }
+.sl-stock--low { color: var(--sl-color-status-warning); }
+.sl-stock--out { color: var(--sl-text-subtle); text-decoration: line-through; }

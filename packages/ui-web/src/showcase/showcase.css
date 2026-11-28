@@ -1,0 +1,12 @@
+.vit { min-height: 100vh; padding: var(--sl-space-8); background: var(--sl-bg); color: var(--sl-text); font-family: var(--sl-font-family); }
+.vit__top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--sl-space-8); }
+.vit h1 { font-size: var(--sl-font-size-xl); margin: 0; }
+.vit h2 { font-size: var(--sl-font-size-lg); margin: var(--sl-space-10) 0 var(--sl-space-4); }
+.vit__row { display: flex; flex-wrap: wrap; gap: var(--sl-space-3); align-items: center; }
+.vit__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sl-space-5); }
+.vit__swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sl-space-3); }
+.vit__swatch { border-radius: var(--sl-radius-md); border: 1px solid var(--sl-border); overflow: hidden; font-size: var(--sl-font-size-xs); }
+.vit__swatch div { padding: var(--sl-space-2); }
+.vit__swatch div:first-child { height: 56px; }
+.vit__product img { width: 100%; height: 160px; border-radius: var(--sl-radius-md); background: var(--sl-border); object-fit: cover; }
+.vit__muted { color: var(--sl-text-muted); font-size: var(--sl-font-size-sm); }
