@@ -1,6 +1,6 @@
 # Despliegue automático del entorno de pruebas.
 # Se ejecuta SOLO cuando el CI ("CI Shopping Live") termina en verde sobre la rama dev.
-# El código no se compila en GitHub: el servidor hace el trabajo con deploy/deploy.sh.
+# Corre en el propio servidor (runner de GitHub instalado allí): no hace falta abrir SSH.
 name: Desplegar en pruebas
 
 on:
@@ -15,21 +15,7 @@ permissions:
 jobs:
   desplegar:
     if: github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
-      - name: Preparar acceso SSH al servidor
-        env:
-          CLAVE: ${{ secrets.DEPLOY_SSH_KEY }}
-          HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          mkdir -p ~/.ssh
-          printf '%s\n' "$CLAVE" > ~/.ssh/id_deploy
-          chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$HOSTS" > ~/.ssh/known_hosts
-
-      - name: Ejecutar despliegue en el servidor
-        env:
-          USUARIO: ${{ secrets.DEPLOY_USER }}
-          HOST: ${{ secrets.DEPLOY_HOST }}
-        run: |
-          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "$USUARIO@$HOST" "bash /opt/shopping-live/deploy/deploy.sh"
+      - name: Actualizar y levantar el entorno de pruebas
+        run: bash /opt/shopping-live/deploy/deploy.sh
