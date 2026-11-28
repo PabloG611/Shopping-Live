@@ -270,8 +270,6 @@ ctar/__pycache__/apps.cpython-312.pyc
 **/migrations/__pycache__/
 /respaldo_migraciones
 
-**/migrations/
-**/migrations/*.py
 
 # Kiro (config local del IDE) - ignorar todo excepto el steering compartido
 .kiro/
