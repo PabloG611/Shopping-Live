@@ -1,6 +1,6 @@
 // Compila tokens.json a:
-//   dist/tokens.css  -> variables CSS (web: ft-shop-web, showcase)
-//   dist/tokens.js   -> objeto plano (móvil: ft-shop-app, React Native)
+//   dist/tokens.css  -> variables CSS (web: shop-web y vitrina)
+//   dist/tokens.js   -> objeto plano (móvil: app de compradores, React Native)
 // Uso: node build.mjs   (o npm run build desde packages/tokens)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";

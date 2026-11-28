@@ -1,0 +1,25 @@
+# Lo que NO entra a las imágenes (contexto = raíz del repo).
+# Secretos y entornos locales: nunca dentro de una imagen.
+.env
+.env.*
+!.env.example
+**/.env
+deploy/.env
+.secret.key
+
+# Dependencias y artefactos generados
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/staticfiles
+**/media
+**/.venv
+**/env
+
+bitacora
+.claude
+.vscode
+.git

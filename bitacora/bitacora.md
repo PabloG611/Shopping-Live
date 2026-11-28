@@ -101,3 +101,19 @@ Auditoría general del proyecto y creación de skills de trabajo (`.claude/skill
 - Base de desarrollo: PostgreSQL local en el puerto **5433** (no el 5432, que ya usa otra instalación). Se pasa con `DATABASE_PORT=5433`.
 - Datos demo solo locales: `python manage.py seed_demo`.
 - Pantalla de acceso de prueba en `packages/ui-web` (`/acceso.html`), con vistas por rol.
+
+**Addendum 2026-11-28 (noche): live, tiempo real y estrés**
+- **Regla de producto:** solo se compra dentro de un live activo (`SIN_LIVE` fuera de transmisión). Un live por tienda (R3.3, restricción en BD). Solo tiendas aprobadas transmiten (R3.1).
+- **Tiempo real:** WebSocket de solo lectura por tienda (`/ws/tiendas/<slug>/live/`). Los eventos no llevan datos personales. El REST sigue siendo la fuente de verdad. Medido: el vendedor ve un apartado del comprador en ~300–500 ms.
+- **Seguridad:** límites de login por cuenta (10/min) y por IP (60/min). La versión anterior, solo por IP, bloqueaba a usuarios que comparten red. Dependencias corregidas hasta `pip-audit`: "No known vulnerabilities found".
+- **Estrés (40 compradores, 300 unidades, 400 intentos):**
+  - 1.ª corrida: 285 OK, 115 errores 500. Causa: agotamiento de conexiones de PostgreSQL (`max_connections=100`) por conexiones persistentes por hilo. La invariante de stock se mantuvo (sin sobreventa).
+  - 2.ª corrida (`max_connections=300`): 300 OK exactos, 100 rechazos 409, cero 500. Pagos 100/100. Invariante: 100 vendidas + 200 vigentes = 300.
+- **Pendiente antes de producción:**
+  - Latencia de apartar: p95 ~2 s bajo 40 compradores simultáneos sobre una misma variante (serialización por bloqueo de fila). Hay que perfilar y revisar.
+  - El login cuesta CPU (PBKDF2 de Django). Una ráfaga de inicios de sesión satura el servidor. Evaluar Argon2 o reutilizar sesiones.
+  - Pool de conexiones (pgbouncer) en producción. El servidor de desarrollo no es referencia de capacidad.
+  - Límite de tasa para apartar (hoy no existe).
+  - Probar la entrega de eventos de tiempo real con muchos suscriptores durante la carga (la medición de esa corrida no se completó).
+- **Bug corregido:** finalizar live devolvía `activo: true`. Ahora depende del estado, con prueba de regresión.
+- **Entorno local:** PostgreSQL 5433 con `max_connections=300`. Datos de prueba: 40 cuentas `stress01..40` y productos de carga en la tienda demo.

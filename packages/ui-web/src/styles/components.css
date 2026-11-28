@@ -78,3 +78,31 @@
 .sl-stock--ok  { color: var(--sl-text-muted); }
 .sl-stock--low { color: var(--sl-color-status-warning); }
 .sl-stock--out { color: var(--sl-text-subtle); text-decoration: line-through; }
+
+/* ---------- Stock como puntos (StockDots) ---------- */
+.sl-dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-dots__dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.sl-dots__dot--disponible { background: var(--sl-live); }
+.sl-dots__dot--reservada { background: transparent; border: 2px solid var(--sl-offer); }
+.sl-dots__dot--vendida { background: var(--sl-border); }
+
+/* ---------- Reloj de reserva (ReservaTimer) ---------- */
+.sl-timer {
+  font-family: var(--sl-font-family); font-variant-numeric: tabular-nums;
+  font-size: var(--sl-font-size-sm); font-weight: var(--sl-font-weight-medium);
+  color: var(--sl-text-muted);
+}
+.sl-timer--urgente { color: var(--sl-color-status-danger); }
+
+/* ---------- Chip (selector de talla) ---------- */
+.sl-chip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 8px 14px; border-radius: var(--sl-radius-pill);
+  border: 1px solid var(--sl-border); background: transparent; color: var(--sl-text);
+  font: inherit; font-size: var(--sl-font-size-sm); font-weight: var(--sl-font-weight-medium);
+  transition: border-color var(--sl-motion-fast), background-color var(--sl-motion-fast);
+}
+.sl-chip:hover:not(:disabled) { border-color: var(--sl-text-subtle); }
+.sl-chip:focus-visible { outline: 3px solid var(--sl-focus); outline-offset: 2px; }
+.sl-chip:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
+.sl-chip--on { background: var(--sl-text); color: var(--sl-bg); border-color: var(--sl-text); }

@@ -17,6 +17,8 @@ urlpatterns = [
     # --- Dominios de negocio (compartidos web + móvil) ---
     path("auth/", include("cuentas.urls")),
     path("", include("tiendas.urls")),
+    path("", include("catalogo.urls")),
+    path("", include("lives.urls")),
     # Próximas apps: catalogo, lives, ordenes, pagos, chat
     # path("", include("catalogo.urls")),
     # path("", include("ordenes.urls")),

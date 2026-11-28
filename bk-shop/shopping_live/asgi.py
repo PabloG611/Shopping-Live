@@ -24,7 +24,9 @@ from django.core.asgi import get_asgi_application  # noqa: E402
 # Rutas WebSocket por app. Ej. a futuro:
 #   from chat.routing import websocket_urlpatterns as chat_ws
 #   websocket_urlpatterns = chat_ws
-websocket_urlpatterns = []
+from lives.routing import websocket_urlpatterns as live_ws  # noqa: E402
+
+websocket_urlpatterns = [*live_ws]
 
 application = ProtocolTypeRouter(
     {

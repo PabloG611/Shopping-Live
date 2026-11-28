@@ -42,6 +42,19 @@ class Command(BaseCommand):
                           rol="vendedor", nombre_tienda="Tienda Activa Demo")
             TiendaService.activar(Tienda.objects.get(perfiles__usuario=u))
 
+        # Catálogo de prueba en la tienda activa (vendedor2), para la sala en vivo.
+        from catalogo.models import Producto
+        from catalogo.services import crear_producto
+        tienda_activa = Tienda.objects.get(slug="tienda-activa-demo")
+        if not Producto.objects.filter(tienda=tienda_activa).exists():
+            dueno = Usuario.objects.get(username="vendedor2")
+            crear_producto(usuario=dueno, tienda=tienda_activa,
+                           datos={"nombre": "Camiseta roja", "precio": "64000.00", "precio_antes": "80000.00"},
+                           variantes=[{"talla": "S", "stock_total": 4}, {"talla": "M", "stock_total": 6}])
+            crear_producto(usuario=dueno, tienda=tienda_activa,
+                           datos={"nombre": "Buzo negro oversize", "precio": "139000.00"},
+                           variantes=[{"talla": "L", "stock_total": 3}])
+
         self.stdout.write(self.style.SUCCESS("Usuarios demo listos (solo local):"))
         for user, (mail, pwd) in DEMO.items():
             self.stdout.write(f"  {user:<10} contraseña: {pwd}   ({mail})")

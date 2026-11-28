@@ -1,6 +1,6 @@
 # CI propio de Shopping Live. Sin pipelines externos.
 # Backend: lint de errores, chequeo de Django y pruebas contra PostgreSQL real.
-# Frontend: tipos y build de la librería de componentes (packages/ui-web).
+# Frontend: tipos y build de la librería (packages/ui-web) y de la web de compradores (shop-web).
 name: CI Shopping Live
 
 on:
@@ -37,6 +37,8 @@ jobs:
       DATABASE_HOST: 127.0.0.1
       DATABASE_PORT: "5432"
       REDIS_URL: redis://127.0.0.1:6379/0
+      # Sin Redis en CI: caché y canales en memoria (pruebas de límites y WebSocket).
+      DEV_SIN_REDIS: "True"
     defaults:
       run:
         working-directory: bk-shop
@@ -73,4 +75,21 @@ jobs:
           cache-dependency-path: packages/ui-web/package-lock.json
       - run: npm ci
       - name: Tipos y build (incluye tokens)
+        run: npm run build
+
+  shop-web:
+    name: shop-web (tipos + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shop-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: shop-web/package-lock.json
+      - run: npm ci
+      - name: Tipos y build
         run: npm run build

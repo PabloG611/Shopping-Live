@@ -1,0 +1,27 @@
+{
+  "name": "shop-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web de Shopping Live (compradores y vendedores). Usa packages/ui-web y packages/tokens.",
+  "type": "module",
+  "scripts": {
+    "tokens": "node ../packages/tokens/build.mjs",
+    "predev": "npm run tokens",
+    "dev": "vite",
+    "prebuild": "npm run tokens",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-router-dom": "^7.9.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.4"
+  }
+}

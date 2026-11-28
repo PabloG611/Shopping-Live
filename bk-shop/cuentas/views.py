@@ -1,5 +1,7 @@
 from django.contrib.auth import authenticate
 from rest_framework import exceptions as drf_exc, status
+from rest_framework.throttling import ScopedRateThrottle
+from cuentas.throttling import LoginPorIPThrottle, LoginPorUsuarioThrottle
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -27,7 +29,10 @@ class _CuentasMixin:
 
 
 class RegistroView(_CuentasMixin, APIView):
+    """Límite de altas por IP (contra creación masiva de cuentas)."""
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "registro"
 
     def post(self, request):
         ser = RegistroSerializer(data=request.data)
@@ -37,7 +42,9 @@ class RegistroView(_CuentasMixin, APIView):
 
 
 class LoginView(_CuentasMixin, APIView):
+    """Fuerza bruta: 10 intentos por minuto por cuenta, y 60 por IP."""
     permission_classes = [AllowAny]
+    throttle_classes = [LoginPorIPThrottle, LoginPorUsuarioThrottle]
 
     def post(self, request):
         ser = LoginSerializer(data=request.data)

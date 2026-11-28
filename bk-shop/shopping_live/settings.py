@@ -28,6 +28,7 @@ IS_PROD = ENVIRONMENT == "prod"
 # APLICACIONES
 # ============================================================================
 INSTALLED_APPS = [
+    "daphne",  # debe ir primero: runserver sirve HTTP y WebSocket (ASGI)
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -45,6 +46,8 @@ INSTALLED_APPS = [
     # Apps de negocio (Shopping Live)
     "cuentas",
     "tiendas",
+    "catalogo",
+    "lives",
     # Próximas: catalogo, lives, ordenes, pagos, chat
 ]
 
@@ -161,6 +164,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ],
+    "DEFAULT_THROTTLE_RATES": {
+        "login_usuario": "10/minute",  # por cuenta: contra fuerza bruta
+        "login_ip": "60/minute",       # por IP: generoso, por NAT compartida
+        "registro": "20/hour",         # por IP: altas masivas, sin frenar a una red compartida
+    },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
 }
@@ -173,6 +181,9 @@ SPECTACULAR_SETTINGS = {
 }
 
 from datetime import timedelta  # noqa: E402
+
+# R2.3: ventana de pago de una reserva, en segundos (la tienda la configurará después).
+RESERVA_VENTANA_SEGUNDOS = 120
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
@@ -197,20 +208,27 @@ CORS_ALLOW_CREDENTIALS = config("CORS_ALLOW_CREDENTIALS", default=True, cast=boo
 # ============================================================================
 REDIS_URL = config("REDIS_URL", default="redis://127.0.0.1:6379/0")
 
-CACHES = {
-    "default": {
-        "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": REDIS_URL,
-        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
-    }
-}
+# DEV_SIN_REDIS=True: desarrollo local sin Redis (caché y canales en memoria).
+# En producción NO se activa: el caché y los canales van sobre Redis.
+DEV_SIN_REDIS = config("DEV_SIN_REDIS", default=False, cast=bool)
 
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels_redis.core.RedisChannelLayer",
-        "CONFIG": {"hosts": [REDIS_URL]},
+if DEV_SIN_REDIS:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+    CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        }
     }
-}
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {"hosts": [REDIS_URL]},
+        }
+    }
 
 
 # ============================================================================
@@ -241,7 +259,8 @@ DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default=EMAIL_HOST_USER or "no
 # ============================================================================
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
-SECURE_SSL_REDIRECT = IS_PROD
+# Redirigir todo a HTTPS. Se apaga (False) mientras el servidor sirva solo HTTP, para no entrar en bucle.
+SECURE_SSL_REDIRECT = config("SECURE_SSL_REDIRECT", default=IS_PROD, cast=bool)
 SESSION_COOKIE_SECURE = IS_PROD
 CSRF_COOKIE_SECURE = IS_PROD
 SECURE_CONTENT_TYPE_NOSNIFF = True
