@@ -90,6 +90,9 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: shop-web/package-lock.json
+      - name: Dependencias de la librería (la web la importa)
+        working-directory: packages/ui-web
+        run: npm ci
       - run: npm ci
       - name: Tipos y build
         run: npm run build
