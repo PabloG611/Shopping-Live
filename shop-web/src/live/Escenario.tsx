@@ -1,10 +1,10 @@
 import { LiveBadge, StockDots } from "../../../packages/ui-web/src";
+import { VideoVisor } from "./VideoVisor";
 import type { ProductoApi } from "../api";
 
 /**
- * Escenario de la transmisión. El video en sí lo servirá un proveedor externo
- * (Mux / Cloudflare Stream / LiveKit, aún por decidir): aquí va la superficie
- * visual ya preparada. Mientras no haya proveedor, se muestra como "en preparación".
+ * Escenario de la transmisión. El video llega del navegador del vendedor por WebRTC
+ * (VideoVisor), sin proveedores externos.
  * El producto en vista se "fija" sobre el video, como una etiqueta de producto.
  */
 export function Escenario({
@@ -14,6 +14,8 @@ export function Escenario({
   disponibles,
   apartadas,
   vendidas,
+  slug,
+  enVivo,
 }: {
   tienda: string;
   eventos: string[];
@@ -21,6 +23,8 @@ export function Escenario({
   disponibles: number;
   apartadas: number;
   vendidas: number;
+  slug: string;
+  enVivo: boolean;
 }) {
   return (
     <div className="escenario">
@@ -30,10 +34,16 @@ export function Escenario({
         <span className="escenario__host">{tienda}</span>
       </div>
 
-      <div className="escenario__centro">
-        <p className="escenario__sinsenal">Transmisión en preparación</p>
-        <p className="escenario__nota">El video llega con el proveedor de streaming.</p>
-      </div>
+      {enVivo ? (
+        <div className="escenario__video">
+          <VideoVisor slug={slug} />
+        </div>
+      ) : (
+        <div className="escenario__centro">
+          <p className="escenario__sinsenal">La tienda no está transmitiendo</p>
+          <p className="escenario__nota">Cuando empiece el live, el video aparece aquí.</p>
+        </div>
+      )}
 
       {producto && (
         <div className="escenario__pin">

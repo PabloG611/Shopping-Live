@@ -25,14 +25,18 @@ class LivesActivosView(BaseAPIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        data = [
-            {
+        data = []
+        for l in services.activos_publicos():
+            vista = l.producto_en_vista
+            data.append({
                 "tienda": {"slug": l.tienda.slug, "nombre": l.tienda.nombre},
                 "producto_en_vista": l.producto_en_vista_id,
+                "vista": (
+                    {"nombre": vista.nombre, "precio": str(vista.precio)} if vista is not None and vista.activo else None
+                ),
+                "total_productos": l.tienda.productos.filter(activo=True).count(),
                 "iniciado_en": l.iniciado_en.isoformat(),
-            }
-            for l in services.activos_publicos()
-        ]
+            })
         return ResponseBuilder.success("Lives activos", data)
 
 
@@ -73,3 +77,11 @@ class PresentarProductoView(_AccionLiveView):
             raise ValidationError("Indica el producto a presentar.", code="PRODUCTO_REQUERIDO")
         live = services.presentar(usuario=request.user, tienda=self.get_tienda(slug), producto_id=producto_id)
         return ResponseBuilder.success("Producto en vista", _live_json(live))
+
+
+class ClaveTransmisionView(_AccionLiveView):
+    """Solo el propietario: la clave con la que su navegador envía el video."""
+
+    def get(self, request, slug):
+        clave = services.clave_transmision(usuario=request.user, tienda=self.get_tienda(slug))
+        return ResponseBuilder.success("Clave de transmisión", {"clave": clave})

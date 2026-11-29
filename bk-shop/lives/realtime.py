@@ -15,6 +15,10 @@ def grupo_de_tienda(slug: str) -> str:
     return f"live.{slug}"
 
 
+def grupo_video(slug: str) -> str:
+    return f"video.{slug}"
+
+
 def emitir(slug: str, evento: dict) -> None:
     """Envía el evento al grupo de la tienda cuando la transacción actual se confirme.
     Si el canal no está disponible, la operación de negocio NO falla: solo se registra."""

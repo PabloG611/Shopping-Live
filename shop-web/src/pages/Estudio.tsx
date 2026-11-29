@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Badge, Button, Input } from "../../../packages/ui-web/src";
 import { api, ApiError, type EstadoLive, type LiveEvento, type ProductoApi, type TiendaApi } from "../api";
 import { useSesion } from "../sesion";
+import { Link } from "react-router-dom";
 import { useLiveSocket } from "../live/useLiveSocket";
 
 /**
@@ -118,6 +119,7 @@ export function Estudio() {
               ? "Los compradores pueden apartar mientras estés en vivo."
               : "Inicia el live para que los compradores puedan apartar."}</p>
           </div>
+          {estado?.activo && <Link to="/transmitir" className="estudio__ir-transmitir">Ir a transmitir desde mi cámara →</Link>}
           {estado?.activo ? (
             <Button variant="danger" loading={ocupado} onClick={() => token && slug && accion(() => api.finalizarLive(slug, token), "Live finalizado")}>
               Terminar live

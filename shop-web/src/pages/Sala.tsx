@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Button, LiveBadge } from "../../../packages/ui-web/src";
 import {
   api, ApiError, type EstadoLive, type LiveActivo, type LiveEvento, type ProductoApi, type ReservaApi, type VarianteApi,
 } from "../api";
@@ -9,11 +10,19 @@ import { Apartados } from "../live/Apartados";
 import { useLiveSocket, type EstadoConexion } from "../live/useLiveSocket";
 
 /**
- * Sala en vivo. Sigue a la transmisión: el producto que el vendedor presenta es el que se ve,
- * y las unidades se actualizan en tiempo real (WebSocket) con el REST como respaldo.
+ * Sala de transmisiones en dos etapas:
+ * 1. Feed vertical: se desliza entre los lives en vivo y eliges cuál entrar.
+ * 2. Dentro del live: video, todos los productos del live, la ficha de la talla, tus apartados
+ *    y el movimiento en directo (tiempo real por WebSocket, con el REST como respaldo).
  * Solo se puede apartar mientras la tienda está en vivo.
  */
-const RESPALDO_MS = 15_000;
+const RESPALDO_MS = 10_000;
+const PRECIO = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+
+interface Elegido {
+  slug: string;
+  nombre: string;
+}
 
 function etiquetaConexion(e: EstadoConexion): string {
   if (e === "en_vivo") return "Tiempo real activo";
@@ -23,9 +32,98 @@ function etiquetaConexion(e: EstadoConexion): string {
 }
 
 export function Sala() {
-  const { usuario, token, cerrar } = useSesion();
+  const { usuario } = useSesion();
   const [lives, setLives] = useState<LiveActivo[] | null>(null);
-  const [slug, setSlug] = useState<string | null>(null);
+  const [elegido, setElegido] = useState<Elegido | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const cargarLives = useCallback(async () => {
+    try {
+      const r = await api.livesActivos();
+      setLives(r.data);
+      setAviso(null);
+    } catch {
+      setAviso("Se perdió la conexión con el servidor.");
+    }
+  }, []);
+
+  useEffect(() => {
+    cargarLives();
+    const id = setInterval(cargarLives, RESPALDO_MS);
+    return () => clearInterval(id);
+  }, [cargarLives]);
+
+  return (
+    <div className="sala">
+      <header className="sala__barra">
+        <div className="sala__marca">Shopping Live</div>
+        <div className="sala__usuario">
+          {elegido && <span className="sala__conexion">{elegido.nombre}</span>}
+          <span>{usuario?.username}</span>
+        </div>
+      </header>
+
+      {aviso && <p className="sala__aviso">{aviso}</p>}
+
+      {elegido ? (
+        <SalaEnVivo
+          key={elegido.slug}
+          slug={elegido.slug}
+          nombre={elegido.nombre}
+          siguientes={lives ?? []}
+          onSalir={() => setElegido(null)}
+          onCambiar={setElegido}
+        />
+      ) : (
+        <Feed lives={lives} onElegir={setElegido} />
+      )}
+    </div>
+  );
+}
+
+/** Etapa 1: lives en vivo, uno por pantalla, desplazables. */
+function Feed({ lives, onElegir }: { lives: LiveActivo[] | null; onElegir: (e: Elegido) => void }) {
+  if (lives === null) return <p className="feed__vacio">Cargando transmisiones…</p>;
+  if (lives.length === 0) return <p className="feed__vacio">No hay transmisiones en vivo en este momento.</p>;
+  return (
+    <section className="feed" aria-label="Transmisiones en vivo">
+      {lives.map((l) => (
+        <article key={l.tienda.slug} className="feed__tarjeta">
+          <div className="feed__fondo" aria-hidden="true">
+            <span>{l.tienda.nombre.charAt(0)}</span>
+          </div>
+          <div className="feed__info">
+            <LiveBadge />
+            <h2>{l.tienda.nombre}</h2>
+            {l.vista ? (
+              <p className="feed__vista">
+                En vista: <strong>{l.vista.nombre}</strong> · {PRECIO.format(Number(l.vista.precio))}
+              </p>
+            ) : (
+              <p className="feed__vista">Aún no presentan producto</p>
+            )}
+            <p className="feed__meta">{l.total_productos} productos en este live</p>
+            <Button size="lg" onClick={() => onElegir({ slug: l.tienda.slug, nombre: l.tienda.nombre })}>
+              Entrar al live
+            </Button>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+}
+
+/** Etapa 2: dentro del live, con todos sus recursos. */
+function SalaEnVivo({
+  slug, nombre, siguientes, onSalir, onCambiar,
+}: {
+  slug: string;
+  nombre: string;
+  siguientes: LiveActivo[];
+  onSalir: () => void;
+  onCambiar: (e: Elegido) => void;
+}) {
+  const { token, cerrar } = useSesion();
   const [estado, setEstado] = useState<EstadoLive | null>(null);
   const [productos, setProductos] = useState<ProductoApi[]>([]);
   const [reservas, setReservas] = useState<ReservaApi[]>([]);
@@ -35,20 +133,7 @@ export function Sala() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [apartando, setApartando] = useState(false);
 
-  const cargarLives = useCallback(async () => {
-    try {
-      const r = await api.livesActivos();
-      setLives(r.data);
-      // Si el live de la tienda que miras termina, NO te sacamos de ella: sigues viendo el
-      // producto con el aviso "no está transmitiendo". Solo elegimos una si no hay ninguna.
-      setSlug((actual) => actual ?? r.data[0]?.tienda.slug ?? null);
-    } catch {
-      setAviso("Se perdió la conexión con el servidor.");
-    }
-  }, []);
-
   const cargar = useCallback(async () => {
-    if (!slug) return;
     try {
       const [p, e] = await Promise.all([api.productos(slug), api.estadoLive(slug)]);
       setProductos(p.data);
@@ -59,14 +144,6 @@ export function Sala() {
     }
   }, [slug, token]);
 
-  // Lista de transmisiones activas, con respaldo periódico.
-  useEffect(() => {
-    cargarLives();
-    const id = setInterval(cargarLives, RESPALDO_MS);
-    return () => clearInterval(id);
-  }, [cargarLives]);
-
-  // Datos de la transmisión elegida, con respaldo periódico.
   useEffect(() => {
     cargar();
     const id = setInterval(cargar, RESPALDO_MS);
@@ -75,9 +152,6 @@ export function Sala() {
 
   // Tiempo real: el vendedor cambió el producto, o alguien apartó / compró.
   const conexion = useLiveSocket(slug, (evento: LiveEvento) => {
-    if (evento.tipo === "live") {
-      cargarLives();
-    }
     cargar();
     if (evento.tipo === "stock") {
       setEventos((prev) => [
@@ -125,89 +199,85 @@ export function Sala() {
 
   const conSesion = Boolean(token);
   const enVivo = Boolean(estado?.activo);
-  const tiendaNombre = lives?.find((l) => l.tienda.slug === slug)?.tienda.nombre ?? "";
+
+  // Siguiente live de la lista (para deslizar al siguiente sin volver al feed).
+  const i = siguientes.findIndex((l) => l.tienda.slug === slug);
+  const sig = siguientes.length > 1 ? siguientes[(i + 1 + siguientes.length) % siguientes.length] : null;
 
   return (
-    <div className="sala">
-      <header className="sala__barra">
-        <div className="sala__marca">Shopping Live</div>
-        <div className="sala__usuario">
-          <span className="sala__conexion">{etiquetaConexion(conexion)}</span>
-          <span>{usuario?.username}</span>
+    <main className="sala__cuerpo">
+      <section className="sala__escena">
+        <div className="sala__acciones">
+          <button type="button" className="sala__volver" onClick={onSalir}>← Transmisiones</button>
+          {sig && sig.tienda.slug !== slug && (
+            <button
+              type="button"
+              className="sala__siguiente"
+              onClick={() => onCambiar({ slug: sig.tienda.slug, nombre: sig.tienda.nombre })}
+            >
+              Siguiente live ↓
+            </button>
+          )}
+          <span className={`sala__conexion ${conexion === "en_vivo" ? "" : "sala__conexion--off"}`}>
+            {etiquetaConexion(conexion)}
+          </span>
         </div>
-      </header>
 
-      {lives !== null && lives.length === 0 && (
-        <p className="sala__vacio">No hay transmisiones en vivo en este momento.</p>
-      )}
+        <Escenario
+          tienda={nombre}
+          eventos={eventos}
+          producto={producto}
+          disponibles={varianteActual?.disponibles ?? 0}
+          apartadas={varianteActual ? Math.max(0, varianteActual.stock_total - varianteActual.vendidas - varianteActual.disponibles) : 0}
+          vendidas={varianteActual?.vendidas ?? 0}
+          slug={slug}
+          enVivo={enVivo}
+        />
 
-      {slug && (
-        <main className="sala__cuerpo">
-          <section className="sala__escena">
-            <Escenario
-              tienda={tiendaNombre}
-              eventos={eventos}
-              producto={producto}
-              disponibles={varianteActual?.disponibles ?? 0}
-              apartadas={varianteActual ? Math.max(0, varianteActual.stock_total - varianteActual.vendidas - varianteActual.disponibles) : 0}
-              vendidas={varianteActual?.vendidas ?? 0}
-            />
+        {productos.length > 0 && (
+          <nav className="rail" aria-label="Productos de la transmisión">
+            {productos.map((p, n) => {
+              const disponibles = p.variantes.reduce((s, v) => s + v.disponibles, 0);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`rail__producto ${n === indice ? "rail__producto--on" : ""}`}
+                  onClick={() => setIndice(n)}
+                  aria-pressed={n === indice}
+                >
+                  <span className="rail__inicial" aria-hidden="true">{p.nombre.charAt(0)}</span>
+                  <span className="rail__texto">
+                    <strong>{p.nombre}</strong>
+                    <small>{PRECIO.format(Number(p.precio))} · {disponibles} disp.</small>
+                  </span>
+                  {p.id === estado?.producto_en_vista && <span className="rail__vivo">En pantalla</span>}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+      </section>
 
-            {lives && lives.length > 1 && (
-              <nav className="sala__carril" aria-label="Transmisiones en vivo">
-                {lives.map((l) => (
-                  <button
-                    key={l.tienda.slug}
-                    type="button"
-                    className={`sala__mini ${l.tienda.slug === slug ? "sala__mini--on" : ""}`}
-                    onClick={() => setSlug(l.tienda.slug)}
-                    aria-pressed={l.tienda.slug === slug}
-                  >
-                    {l.tienda.nombre}
-                  </button>
-                ))}
-              </nav>
-            )}
-
-            {productos.length > 1 && (
-              <nav className="sala__carril" aria-label="Productos de la transmisión">
-                {productos.map((p, i) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`sala__mini ${i === indice ? "sala__mini--on" : ""}`}
-                    onClick={() => setIndice(i)}
-                    aria-pressed={i === indice}
-                  >
-                    {p.nombre}
-                    {p.id === estado?.producto_en_vista ? " · en vivo" : ""}
-                  </button>
-                ))}
-              </nav>
-            )}
-          </section>
-
-          <aside className="sala__lateral">
-            {!enVivo && <p className="sala__aviso">La tienda no está transmitiendo. Puedes ver el catálogo, pero no apartar.</p>}
-            {producto && (
-              <FichaProducto
-                producto={producto}
-                varianteId={varianteId}
-                onElegirTalla={(v) => setVarianteId(v.id)}
-                onApartar={apartar}
-                apartando={apartando}
-                puedeApartar={conSesion && enVivo}
-                avisoLogin={!conSesion}
-              />
-            )}
-            {aviso && <p className="sala__aviso">{aviso}</p>}
-            <section className="sala__apartados">
-              <h3>Tus apartados</h3>
-              <Apartados reservas={reservas} onExpira={cargar} />
-            </section>
-          </aside>
-        </main>
-      )}
-    </div>
+      <aside className="sala__lateral">
+        {!enVivo && <p className="sala__aviso">La tienda no está transmitiendo. Puedes ver el catálogo, pero no apartar.</p>}
+        {producto && (
+          <FichaProducto
+            producto={producto}
+            varianteId={varianteId}
+            onElegirTalla={(v) => setVarianteId(v.id)}
+            onApartar={apartar}
+            apartando={apartando}
+            puedeApartar={conSesion && enVivo}
+            avisoLogin={!conSesion}
+          />
+        )}
+        {aviso && <p className="sala__aviso">{aviso}</p>}
+        <section className="sala__apartados">
+          <h3>Tus apartados</h3>
+          <Apartados reservas={reservas} onExpira={cargar} />
+        </section>
+      </aside>
+    </main>
   );
 }

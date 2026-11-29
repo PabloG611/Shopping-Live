@@ -69,6 +69,8 @@ export interface EstadoLive {
 export interface LiveActivo {
   tienda: { slug: string; nombre: string };
   producto_en_vista: number | null;
+  vista: { nombre: string; precio: string } | null;
+  total_productos: number;
   iniciado_en: string;
 }
 
@@ -100,6 +102,9 @@ export const api = {
       `/tiendas/${slug}/live/presentar/`, { method: "POST", body: JSON.stringify({ producto_id: productoId }) }, token,
     ),
 
+  claveTransmision: (slug: string, token: string) =>
+    request<{ data: { clave: string } }>(`/tiendas/${slug}/live/clave/`, {}, token),
+
   // Cuenta y tiendas
   login: (username: string, password: string) =>
     request<{ data: { access: string; usuario: Usuario } }>("/auth/login/", {
@@ -117,4 +122,16 @@ export const api = {
 export function urlLiveSocket(slug: string): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
   return `${proto}://${window.location.host}/ws/tiendas/${slug}/live/`;
+}
+
+/** URL del canal por el que el vendedor envía su video (solo con la clave del live). */
+export function urlTransmision(clave: string): string {
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${window.location.host}/ws/transmision/${clave}/`;
+}
+
+/** URL del canal por el que el comprador recibe el video de una tienda. */
+export function urlVideo(slug: string): string {
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${window.location.host}/ws/tiendas/${slug}/video/`;
 }

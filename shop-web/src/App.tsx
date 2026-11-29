@@ -4,6 +4,7 @@ import { Acceso } from "./pages/Acceso";
 import { Sala } from "./pages/Sala";
 import { Panel } from "./pages/Panel";
 import { Estudio } from "./pages/Estudio";
+import { Transmitir } from "./pages/Transmitir";
 
 // Dónde aterriza cada rol después de entrar.
 export function inicioPara(rol: string): string {
@@ -25,6 +26,7 @@ export function App() {
       <Route path="/acceso" element={<Acceso />} />
       <Route path="/sala" element={<Protegida roles={["comprador", "admin"]}><Sala /></Protegida>} />
       <Route path="/estudio" element={<Protegida roles={["vendedor"]}><Estudio /></Protegida>} />
+      <Route path="/transmitir" element={<Protegida roles={["vendedor"]}><Transmitir /></Protegida>} />
       <Route path="/panel" element={<Protegida roles={["admin"]}><Panel /></Protegida>} />
       <Route path="*" element={<Navigate to="/acceso" replace />} />
     </Routes>

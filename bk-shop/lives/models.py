@@ -21,6 +21,8 @@ class Live(models.Model):
     producto_en_vista = models.ForeignKey(
         Producto, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # Secreto del vendedor para enviar el video desde su navegador. Nunca se muestra a compradores.
+    clave_transmision = models.CharField(max_length=64, blank=True, default="")
     iniciado_en = models.DateTimeField(auto_now_add=True)
     finalizado_en = models.DateTimeField(null=True, blank=True)
 

@@ -1,6 +1,8 @@
 """
 Reglas del live (R3.1, R3.3). Solo el propietario de la tienda controla su live.
 """
+import secrets
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -42,7 +44,7 @@ def iniciar(*, usuario, tienda: Tienda) -> Live:
         raise ConflictError("Ya tienes un live activo.", code="LIVE_YA_ACTIVO")
     try:
         with transaction.atomic():
-            live = Live.objects.create(tienda=tienda)
+            live = Live.objects.create(tienda=tienda, clave_transmision=secrets.token_urlsafe(24))
     except IntegrityError as exc:  # carrera: dos inicios a la vez; la BD lo impide
         raise ConflictError("Ya tienes un live activo.", code="LIVE_YA_ACTIVO") from exc
     emitir(tienda.slug, {"tipo": "live", **_estado(live)})
@@ -84,3 +86,12 @@ def activos_publicos():
         Live.objects.filter(estado=Live.Estado.EN_VIVO, tienda__estado=Tienda.Estado.ACTIVA)
         .select_related("tienda", "producto_en_vista")
     )
+
+
+def clave_transmision(*, usuario, tienda: Tienda) -> str:
+    """Clave del live activo. Solo la ve el propietario (la usa su navegador para transmitir)."""
+    _exigir_propietario(usuario, tienda)
+    live = live_activo(tienda)
+    if live is None:
+        raise ConflictError("Inicia el live antes de transmitir.", code="SIN_LIVE")
+    return live.clave_transmision
