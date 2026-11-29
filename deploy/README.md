@@ -52,6 +52,25 @@ curl -I http://IP_DEL_SERVIDOR/            # 200, la web
 curl http://IP_DEL_SERVIDOR/api-shop/lives/activos/   # JSON
 ```
 
+## HTTPS con certificado propio (sin dominio)
+
+La cámara del navegador solo funciona en HTTPS (o en `localhost`). El servidor genera su propia
+autoridad de certificados (CA) y firma el certificado con la IP pública. Lo hace solo `deploy.sh`
+con `deploy/gen-certs.sh`; no hace falta correr nada a mano.
+
+**En el servidor:** en el firewall de Hetzner hay que abrir también el puerto **443** (además de 80).
+
+**En cada dispositivo que vaya a transmitir o ver:**
+
+1. Descargar la CA: `http://IP_DEL_SERVIDOR/ca.crt`.
+2. **iPhone:** Ajustes → "Perfil descargado" → Instalar. Luego Ajustes → General → Información →
+   Ajustes de confianza de certificados → activar la CA "Shopping Live - CA de pruebas".
+3. **Windows:** abrir `ca.crt` → Instalar certificado → Equipo local → "Entidades de certificación raíz de confianza".
+4. Abrir `https://IP_DEL_SERVIDOR`.
+
+**Importante:** no borrar `deploy/certs/ca.key` ni regenerar la CA. Si se regenera, hay que
+volver a instalar la CA en todos los dispositivos.
+
 ## Lo que sí hay que cuidar aunque sea de pruebas
 
 - **Secretos propios:** `SECRET_KEY` y `DATABASE_PASSWORD` generados en el servidor, nunca los de tu máquina.
@@ -61,6 +80,6 @@ curl http://IP_DEL_SERVIDOR/api-shop/lives/activos/   # JSON
 
 ## Pendiente (para pruebas, opcional)
 
-- Dominio y HTTPS: útil para probar cookies y el comportamiento real del navegador, no es obligatorio.
+- Dominio real con certificado público (Let's Encrypt): reemplaza la CA propia cuando exista.
 - Tareas programadas para expirar reservas: hoy se aplican al apartar; el comando existe.
 - Proveedor de video y pasarela de pagos: se integran cuando los definan.

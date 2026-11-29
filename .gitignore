@@ -15,3 +15,5 @@ media/
 .env.*
 !.env.example
 .secret.key
+# Claves de la CA y certificados del servidor de pruebas (generados en el servidor)
+deploy/certs/

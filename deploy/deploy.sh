@@ -12,6 +12,9 @@ cd "$RAIZ"
 git fetch --quiet origin dev
 git reset --hard --quiet origin/dev
 
+# Certificados HTTPS (solo se crean si faltan o cambió la IP; la CA se conserva).
+bash deploy/gen-certs.sh
+
 $COMPOSE up -d --build
 $COMPOSE run --rm api python manage.py migrate --noinput
 
